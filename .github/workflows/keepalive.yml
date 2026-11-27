@@ -1,0 +1,17 @@
+name: keep-supabase-awake
+on:
+  schedule:
+    - cron: '0 3 */3 * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ping Supabase
+        run: |
+          URL=$(grep -oE "https://[a-z0-9-]+\.supabase\.co" config.js | head -1)
+          KEY=$(grep -oE "sb_publishable_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9._-]+" config.js | head -1)
+          AUTH=""; case "$KEY" in eyJ*) AUTH="Authorization: Bearer $KEY";; esac
+          curl -sS -X POST "$URL/rest/v1/rpc/api" -H "apikey: $KEY" ${AUTH:+-H "$AUTH"} \
+            -H "Content-Type: application/json" -d '{"name":"getPublic","args":[]}' -o /dev/null -w "HTTP %{http_code}\n"
